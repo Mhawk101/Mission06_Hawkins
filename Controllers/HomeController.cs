@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using MovieApp.Models;
 using MovieApp.Data;
 using System.Diagnostics;
+using System.Linq;
 
 namespace MovieApp.Controllers
 {
@@ -9,41 +10,85 @@ namespace MovieApp.Controllers
     {
         private readonly MovieDbContext _context;
 
-        // Constructor must match controller name
         public HomeController(MovieDbContext context)
         {
             _context = context;
         }
 
+        // Home page
         public IActionResult Index()
         {
             return View();
         }
 
+        // GET: Enter new movie
         public IActionResult Enter()
         {
             return View();
         }
 
+        // POST: Add new movie
         [HttpPost]
-        public IActionResult Enter(Movie movie)
+        [ValidateAntiForgeryToken]
+        public IActionResult Create(Movie movie)
         {
-            if (!ModelState.IsValid)
+            if (ModelState.IsValid)
             {
-                // Show validation errors for debugging
-                var errors = ModelState.Values
-                    .SelectMany(v => v.Errors)
-                    .Select(e => e.ErrorMessage);
-
-                return Content("Validation errors: " + string.Join(", ", errors));
+                _context.Movies.Add(movie);
+                _context.SaveChanges();
+                return RedirectToAction(nameof(ReadMovies));
             }
 
-            _context.Movies.Add(movie);
-            _context.SaveChanges();
-
-            return RedirectToAction("Index");
+            // Validation failed → return the Enter view with errors
+            return View("Enter", movie);
         }
 
+        // GET: Show all movies
+        public IActionResult ReadMovies()
+        {
+            var movies = _context.Movies.ToList();
+            return View(movies);
+        }
+
+        // GET: Edit movie
+        public IActionResult Edit(int id)
+        {
+            var movie = _context.Movies.FirstOrDefault(m => m.MovieID == id);
+            if (movie == null) return NotFound();
+            return View(movie);
+        }
+
+        // POST: Edit movie
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Edit(Movie movie)
+        {
+            if (ModelState.IsValid)
+            {
+                _context.Movies.Update(movie);
+                _context.SaveChanges();
+                return RedirectToAction(nameof(ReadMovies));
+            }
+
+            // Validation failed → show form again
+            return View(movie);
+        }
+
+        // POST: Delete movie
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Delete(int id)
+        {
+            var movie = _context.Movies.FirstOrDefault(m => m.MovieID == id);
+            if (movie != null)
+            {
+                _context.Movies.Remove(movie);
+                _context.SaveChanges();
+            }
+            return RedirectToAction(nameof(ReadMovies));
+        }
+
+        // Other pages
         public IActionResult GetToKnow()
         {
             return View();

@@ -5,8 +5,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+const string Name = "DefaultConnection";
+
 builder.Services.AddDbContext<MovieDbContext>(options =>
-    options.UseSqlite("Data Source=MovieCollection.sqlite"));
+    options.UseSqlite(builder.Configuration.GetConnectionString(Name)));
 
 var app = builder.Build();
 
